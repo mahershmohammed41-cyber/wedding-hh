@@ -145,10 +145,10 @@
 
   <!-- Background Wedding Song (place song.mp3 in the same folder as this HTML file) -->
   <audio id="bg-audio" loop preload="auto" playsinline>
-    <source src="song.mp3" type="audio/mpeg" />
-    <source src="song.m4a" type="audio/mp4" />
-    <source src="song.wav" type="audio/wav" />
-    <source src="song.ogg" type="audio/ogg" />
+    <source src="./song.mp3" type="audio/mpeg" />
+    <source src="./song.m4a" type="audio/mp4" />
+    <source src="./song.wav" type="audio/wav" />
+    <source src="./song.ogg" type="audio/ogg" />
   </audio>
 
   <!-- Ambient Floating Gold/Floral Petals Container -->
@@ -219,13 +219,13 @@
 
       <!-- Wax Seal Button -->
       <div class="flex flex-col items-center">
-        <button id="open-invite-btn" type="button"
+        <button id="open-invite-btn" type="button" onclick="window.openWeddingInvitation && window.openWeddingInvitation()"
           class="group relative inline-flex items-center justify-center w-24 h-24 rounded-full bg-gradient-to-br from-gold-400 via-gold-500 to-gold-600 text-ivory shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer animate-float focus:outline-none">
           <span class="absolute inset-1.5 rounded-full border border-dashed border-ivory/60"></span>
           <span class="font-ruqaa text-2xl tracking-wider">إ &amp; ل</span>
         </button>
 
-        <button id="open-invite-text-btn" type="button"
+        <button id="open-invite-text-btn" type="button" onclick="window.openWeddingInvitation && window.openWeddingInvitation()"
           class="mt-5 px-7 py-2.5 rounded-full bg-olive-800 text-ivory text-sm font-medium tracking-wide shadow-md hover:bg-olive-700 transition-colors cursor-pointer">
           افتح الدعوة
         </button>
@@ -731,30 +731,63 @@
       });
 
       // --- 3. Open Invitation Handler ---
+      let isInvitationOpened = false;
+
       function openInvitation() {
-        envelopeCover.classList.add('opened');
-        mainContent.classList.remove('opacity-0');
-        musicToggle.classList.remove('hidden');
-        musicToggle.classList.add('flex');
-        autoScrollToggle.classList.remove('hidden');
-        autoScrollToggle.classList.add('flex');
+        if (isInvitationOpened) return;
+        isInvitationOpened = true;
+
+        try {
+          envelopeCover.classList.add('opened');
+          envelopeCover.style.opacity = '0';
+          envelopeCover.style.pointerEvents = 'none';
+
+          mainContent.classList.remove('opacity-0');
+          mainContent.style.opacity = '1';
+
+          if (musicToggle) {
+            musicToggle.classList.remove('hidden');
+            musicToggle.classList.add('flex');
+          }
+          if (autoScrollToggle) {
+            autoScrollToggle.classList.remove('hidden');
+            autoScrollToggle.classList.add('flex');
+          }
+        } catch (err) {
+          console.error('Error revealing invitation:', err);
+        }
 
         // Start subtle music on user interaction
-        startMusic();
+        try {
+          startMusic();
+        } catch (err) {
+          console.warn('Music start skipped:', err);
+        }
 
         // Remove cover from flow after animation, then start slow auto-scroll
         setTimeout(() => {
-          envelopeCover.style.display = 'none';
-          triggerScrollReveal();
+          try {
+            envelopeCover.style.display = 'none';
+            triggerScrollReveal();
+          } catch (err) {
+            console.warn('Reveal error:', err);
+          }
           // Brief pause so guest can read the opening verse before scrolling begins
           setTimeout(() => {
-            startAutoScroll();
+            try {
+              startAutoScroll();
+            } catch (err) {
+              console.warn('Auto-scroll error:', err);
+            }
           }, 1200);
         }, 900);
       }
 
-      openBtn.addEventListener('click', openInvitation);
-      openTextBtn.addEventListener('click', openInvitation);
+      // Expose globally so inline onclick works reliably on all hosts (including GitHub Pages)
+      window.openWeddingInvitation = openInvitation;
+
+      if (openBtn) openBtn.addEventListener('click', openInvitation);
+      if (openTextBtn) openTextBtn.addEventListener('click', openInvitation);
 
       // --- 4. Live Countdown Timer ---
       const cdDays = document.getElementById('cd-days');

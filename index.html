@@ -162,9 +162,6 @@
     <span id="toast-message">تم الحفظ بنجاح</span>
   </div>
 
-  <!-- Optional Custom MP3 Audio: ضع اسم ملف الأغنية هنا مثل src="music.mp3" -->
-  <audio id="bg-audio" loop preload="auto"></audio>
-
   <!-- Floating Music Control Button -->
   <button id="music-toggle" type="button" aria-label="تشغيل أو إيقاف الموسيقى"
     class="fixed bottom-5 left-5 z-40 hidden items-center justify-center w-12 h-12 rounded-full bg-olive-800/90 text-gold-300 shadow-lg border border-gold-400/50 backdrop-blur-md hover:bg-olive-700 transition-all duration-300 focus:outline-none">
@@ -519,29 +516,6 @@
         }, 3500);
       }
 
-      // --- 2. Reliable Wedding Music Player (Custom MP3 + Built-in Web Audio Fallback) ---
-      const bgAudio = document.getElementById('bg-audio');
-      let isMusicPlaying = false;
-      let audioCtx = null;
-      let melodyTimer = null;
-      let melodyStep = 0;
-
-      // Gentle romantic arpeggio frequencies (Hz)
-      const MELODY_SEQUENCE = [
-        261.63, 329.63, 392.00, 523.25, 392.00, 329.63,
-        293.66, 349.23, 440.00, 587.33, 440.00, 349.23,
-        246.94, 293.66, 392.00, 493.88, 392.00, 293.66,
-        261.63, 329.63, 392.00, 523.25, 440.00, 392.00
-      ];
-
-      function updateMusicUI() {
-        if (isMusicPlaying) {
-          iconMusicOn.classList.remove('hidden');
-          iconMusicOff.classList.add('hidden');
-          musicToggle.classList.add('ring-2', 'ring-gold-300/70');
-        } else {
-          iconMusicOn.classList.add('hidden');
-          iconMusicOff.classList.remove('hidden');
       // --- 2. Wedding Song Player (song.mp3) with Soft Fallback Melody ---
       const bgAudio = document.getElementById('bg-audio');
       let isMusicPlaying = false;
@@ -553,9 +527,11 @@
         if (isMusicPlaying) {
           iconMusicOn.classList.remove('hidden');
           iconMusicOff.classList.add('hidden');
+          musicToggle.classList.add('ring-2', 'ring-gold-300/70');
         } else {
           iconMusicOn.classList.add('hidden');
           iconMusicOff.classList.remove('hidden');
+          musicToggle.classList.remove('ring-2', 'ring-gold-300/70');
         }
       }
 

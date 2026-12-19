@@ -13,9 +13,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet" />
 
-  <!-- Tone.js for gentle synthesized wedding melody (no external audio files needed) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-
   <script>
     tailwind.config = {
       theme: {
@@ -146,6 +143,14 @@
 
 <body class="font-sans paper-bg antialiased selection:bg-gold-300 selection:text-olive-900">
 
+  <!-- Background Wedding Song (place song.mp3 in the same folder as this HTML file) -->
+  <audio id="bg-audio" loop preload="auto" playsinline>
+    <source src="song.mp3" type="audio/mpeg" />
+    <source src="song.m4a" type="audio/mp4" />
+    <source src="song.wav" type="audio/wav" />
+    <source src="song.ogg" type="audio/ogg" />
+  </audio>
+
   <!-- Ambient Floating Gold/Floral Petals Container -->
   <div id="petals-container" aria-hidden="true"></div>
 
@@ -156,6 +161,9 @@
     </svg>
     <span id="toast-message">تم الحفظ بنجاح</span>
   </div>
+
+  <!-- Optional Custom MP3 Audio: ضع اسم ملف الأغنية هنا مثل src="music.mp3" -->
+  <audio id="bg-audio" loop preload="auto"></audio>
 
   <!-- Floating Music Control Button -->
   <button id="music-toggle" type="button" aria-label="تشغيل أو إيقاف الموسيقى"
@@ -511,10 +519,35 @@
         }, 3500);
       }
 
-      // --- 2. Gentle Synthesized Wedding Melody (Tone.js) ---
+      // --- 2. Reliable Wedding Music Player (Custom MP3 + Built-in Web Audio Fallback) ---
+      const bgAudio = document.getElementById('bg-audio');
       let isMusicPlaying = false;
-      let musicLoop = null;
-      let synth = null;
+      let audioCtx = null;
+      let melodyTimer = null;
+      let melodyStep = 0;
+
+      // Gentle romantic arpeggio frequencies (Hz)
+      const MELODY_SEQUENCE = [
+        261.63, 329.63, 392.00, 523.25, 392.00, 329.63,
+        293.66, 349.23, 440.00, 587.33, 440.00, 349.23,
+        246.94, 293.66, 392.00, 493.88, 392.00, 293.66,
+        261.63, 329.63, 392.00, 523.25, 440.00, 392.00
+      ];
+
+      function updateMusicUI() {
+        if (isMusicPlaying) {
+          iconMusicOn.classList.remove('hidden');
+          iconMusicOff.classList.add('hidden');
+          musicToggle.classList.add('ring-2', 'ring-gold-300/70');
+        } else {
+          iconMusicOn.classList.add('hidden');
+          iconMusicOff.classList.remove('hidden');
+      // --- 2. Wedding Song Player (song.mp3) with Soft Fallback Melody ---
+      const bgAudio = document.getElementById('bg-audio');
+      let isMusicPlaying = false;
+      let usingFallbackSynth = false;
+      let audioCtx = null;
+      let fallbackTimer = null;
 
       function updateMusicUI() {
         if (isMusicPlaying) {
@@ -526,57 +559,85 @@
         }
       }
 
-      async function startMusic() {
+      function playFallbackChord(freqs) {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        freqs.forEach((freq) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(0.045, now + 0.35);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 2.7);
+        });
+      }
+
+      function startFallbackMelody() {
         try {
-          if (typeof Tone === 'undefined') return;
-          await Tone.start();
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!audioCtx) audioCtx = new AudioCtx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
 
-          if (!synth) {
-            const reverb = new Tone.Reverb({ decay: 4, wet: 0.45 }).toDestination();
-            synth = new Tone.PolySynth(Tone.Synth, {
-              oscillator: { type: 'sine' },
-              envelope: { attack: 0.4, decay: 0.6, sustain: 0.35, release: 1.8 }
-            }).connect(reverb);
-            synth.volume.value = -16;
-          }
+          const chords = [
+            [261.63, 329.63, 392.00], // C major
+            [196.00, 246.94, 293.66], // G major
+            [220.00, 261.63, 329.63], // A minor
+            [174.61, 220.00, 261.63]  // F major
+          ];
+          let step = 0;
 
-          if (!musicLoop) {
-            const notes = [
-              ['C4', 'E4', 'G4'],
-              ['G3', 'B3', 'D4'],
-              ['A3', 'C4', 'E4'],
-              ['F3', 'A3', 'C4'],
-              ['C4', 'E4', 'G4'],
-              ['G3', 'B3', 'D4'],
-              ['F3', 'A3', 'C4'],
-              ['G3', 'B3', 'D4']
-            ];
-            let step = 0;
-            musicLoop = new Tone.Loop((time) => {
-              const chord = notes[step % notes.length];
-              synth.triggerAttackRelease(chord, '2n', time);
-              step++;
-            }, '1m');
-          }
+          if (fallbackTimer) clearInterval(fallbackTimer);
+          playFallbackChord(chords[step++ % chords.length]);
+          fallbackTimer = setInterval(() => {
+            if (!isMusicPlaying || !usingFallbackSynth) return;
+            playFallbackChord(chords[step++ % chords.length]);
+          }, 2800);
 
-          musicLoop.start(0);
-          Tone.Transport.bpm.value = 62;
-          Tone.Transport.start();
+          usingFallbackSynth = true;
           isMusicPlaying = true;
           updateMusicUI();
         } catch (err) {
-          console.warn('Audio playback skipped:', err);
+          console.warn('Fallback audio failed:', err);
           isMusicPlaying = false;
           updateMusicUI();
         }
       }
 
+      async function startMusic() {
+        try {
+          if (bgAudio) {
+            bgAudio.volume = 0.85;
+            await bgAudio.play();
+            usingFallbackSynth = false;
+            isMusicPlaying = true;
+            updateMusicUI();
+            return;
+          }
+        } catch (err) {
+          console.warn('Local song file not available in this environment, using fallback melody:', err);
+        }
+        // Fallback when previewing without local song file in the same folder
+        startFallbackMelody();
+      }
+
       function stopMusic() {
         try {
-          if (typeof Tone !== 'undefined') {
-            if (musicLoop) musicLoop.stop();
-            Tone.Transport.stop();
+          if (bgAudio && !bgAudio.paused) {
+            bgAudio.pause();
           }
+          if (fallbackTimer) {
+            clearInterval(fallbackTimer);
+            fallbackTimer = null;
+          }
+          usingFallbackSynth = false;
         } catch (err) {
           console.warn('Error stopping audio:', err);
         }
